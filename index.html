@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>WALLIX Bastion Password Tool</title>
+    <style>
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fP{0%{transform:scale(1)}50%{transform:scale(2.5)}100%{transform:scale(1)}}
+        @keyframes blinker{50%{opacity:0}}
+        @keyframes spin { to { transform: rotate(360deg); } }
+        :root{--tt-val:#333;--tt-dim:#666;--tt-lbl:#b34700;--tt-ok:#008000;--tt-err:#cc0000;--primary-color:#f27324;--light-bg:#f4f4f9;--light-text:#333;--dark-bg:#121212;--dark-text:#e0e0e0;--light-panel-bg:#fff8f0;--dark-panel-bg:#1e1e1e;--light-table-even:#f2f2f2;--dark-table-even:#2b2b2b;--light-border:#ddd;--dark-border:#444;--active-bg:#d4edda;--active-text:#155724;--deactive-bg:#f8d7da;--deactive-text:#721c24;}
+        body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:15px;background-color:var(--light-bg);color:var(--light-text);transition:background-color .3s,color .3s;position:relative}
+        h1{text-align:center;color:var(--primary-color);margin-bottom:20px;font-size:1.8em;animation:fadeInUp .5s ease-out;}
+        body.dark-mode{--tt-val:#fff;--tt-dim:#ccc;--tt-lbl:var(--primary-color);--tt-ok:#33ff33;--tt-err:#ff4444;--active-bg:#1e3a2a;--active-text:#a3d9a5;--deactive-bg:#3e2a2a;--deactive-text:#ffb3b3;background-color:var(--dark-bg);color:var(--dark-text)}
+        body.dark-mode h1{color:var(--primary-color)}
+        body.dark-mode #output,body.dark-mode #bastion-connection{background-color:var(--dark-panel-bg);box-shadow:0 4px 8px rgba(0,0,0,.4)}
+        body.dark-mode th{background-color:var(--primary-color);color:#fff;border-color:var(--dark-border)}
+        body.dark-mode td{border-color:var(--dark-border)}
+        body.dark-mode .error{color:#f99}
+        body.dark-mode .info{color:#90ee90}
+        #loading-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,.3);backdrop-filter:blur(5px) grayscale(100%);-webkit-backdrop-filter:blur(5px) grayscale(100%);z-index:99999;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity 0.5s ease;cursor:wait;}
+        body.dark-mode #loading-overlay{background:rgba(0,0,0,.5);}
+        #loading-overlay.visible{display:flex;opacity:1;}
+        #loading-overlay::after{content:'';width:50px;height:50px;border:5px solid var(--primary-color);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;}
+        #theme-toggle-container{position:absolute;top:25px;right:25px;z-index:2000;display:flex;align-items:center}
+        #theme-toggle-button{position:relative;display:inline-block;width:40px;height:20px;cursor:pointer}
+        #theme-toggle-button input{opacity:0;width:0;height:0}
+        .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background-color:#ccc;transition:.4s;border-radius:20px}
+        .slider:before{position:absolute;content:"";height:16px;width:16px;left:2px;bottom:2px;background-color:#fff;transition:.4s;border-radius:50%}
+        #theme-mode-toggle:checked+.slider{background-color:var(--primary-color)}
+        #theme-mode-toggle:checked+.slider:before{transform:translateX(20px)}
+        #theme-icon{font-size:1.2em;margin-right:8px;cursor:pointer;transition:color .3s, transform .3s ease}
+        #theme-icon:hover { transform: scale(1.2); }
+        body.dark-mode #theme-icon{color:#fff}
+        body:not(.dark-mode) #theme-icon{color:#333}
+        #bastion-connection{border:1px solid #ccc;border-radius:8px;padding:15px;margin-bottom:20px;background-color:var(--light-panel-bg);transition:opacity .5s ease,max-height .5s ease,padding .5s ease,margin .5s ease,transform .5s ease;max-height:500px;overflow:hidden;transform-origin:top;}
+        #bastion-connection.hidden-panel{opacity:0;max-height:0!important;padding:0 15px!important;margin-bottom:0!important;border:none!important;transform:scaleY(0);}
+        #bastion-connection h3{color:var(--primary-color);margin-top:0}
+        #output{margin-top:20px;padding:10px;background-color:#fff;border-radius:8px;box-shadow:0 4px 8px rgba(0,0,0,.1);transition:background-color .3s,box-shadow .3s}
+        #policy-box{border:1px solid var(--primary-color);border-radius:6px;padding:10px;margin-bottom:15px;background-color:var(--light-panel-bg);font-size:.9em;display:flex;flex-wrap:wrap;gap:15px;align-items:center;animation:fadeInUp .5s ease-out;}
+        body.dark-mode #policy-box{background-color:var(--dark-panel-bg);border-color:var(--primary-color)}
+        .policy-item{display:flex;align-items:center;gap:5px; animation:fadeIn .3s ease-in-out; }
+        .policy-label{font-weight:bold;color:var(--primary-color)}
+        .policy-value{background-color:#fff;padding:2px 8px;border-radius:12px;border:1px solid #ccc}
+        body.dark-mode .policy-value{background-color:var(--dark-bg);color:var(--dark-text)}
+        .input-field,.confirm-input,.search-box-input,.default-password-container input{width:100%;padding:4px 5px;border:1px solid #ccc;border-radius:4px;font-size:.85em;box-sizing:border-box;background-color:#fff;color:var(--light-text);transition:border-color .3s,box-shadow .3s,background-color .3s;}
+        .input-field:focus,.confirm-input:focus,.search-box-input:focus,.default-password-container input:focus { border-color: var(--primary-color); box-shadow: 0 0 5px rgba(242, 115, 36, 0.5); outline: none; }
+        body.dark-mode .input-field,body.dark-mode .confirm-input,body.dark-mode .search-box-input,body.dark-mode .default-password-container input{background-color:var(--dark-bg);color:var(--dark-text);border-color:var(--dark-border)}
+        .input-field,.confirm-input,.default-password-container input{width:30ch;max-width:30ch}
+        button{background-color:var(--primary-color);color:#fff;border:none;padding:6px 15px;border-radius:5px;cursor:pointer;font-size:.9em;margin:0 2px;transition:background-color .3s,transform .1s, opacity .3s;}
+        button:hover{background-color:#e06014;}
+        button:active{transform:scale(.95);}
+        button:disabled{opacity:.5;cursor:not-allowed;background-color:#ccc;transform:none;}
+        body.dark-mode button:disabled { background-color: #555; }
+        table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:auto}
+        th,td{border:1px solid #ddd;padding:6px;text-align:left;white-space:nowrap;font-size:.9em;transition:background-color .3s;}
+        th{background-color:var(--primary-color);color:#fff;font-weight:bold;position:sticky;top:0;z-index:10;}
+        thead tr { background-color: var(--primary-color); }
+        tbody tr:nth-child(odd) td{background-color:#fff}
+        tbody tr:nth-child(even) td{background-color:var(--light-table-even)}
+        body.dark-mode tbody tr:nth-child(odd) td{background-color:var(--dark-panel-bg)}
+        body.dark-mode tbody tr:nth-child(even) td{background-color:var(--dark-table-even)}
+        .error{color:red;font-weight:bold}.info{color:green;font-weight:bold}
+        .lock-cell{cursor:pointer;padding:0}
+        .lock-cell>div{display:flex;justify-content:space-between;align-items:center;padding:6px;border-radius:4px;font-weight:500;transition:background-color .3s,color .3s;}
+        .lock-cell .active{background-color:var(--active-bg);color:var(--active-text)}
+        .lock-cell .deactive{background-color:var(--deactive-bg);color:var(--deactive-text)}
+        .lock-cell .deactive:hover { background-color: #e4b9be; }
+        body.dark-mode .lock-cell .deactive:hover { background-color: #5a3f3f; }
+        .lock-cell .active.expired{background-color:#ffff00;color:#000000}
+        body.dark-mode .lock-cell .active.expired{background-color:#cccc00;color:#000000}
+        .lock-cell .status{font-weight:bold}
+        .lock-cell .action{font-style:italic}
+        .btn-icon{padding:2px 6px;font-size:.8em}
+        .readonly-text{cursor:not-allowed;background-color:transparent;padding:3px 6px;border-radius:3px;display:inline-block}
+        body.dark-mode .readonly-text{background-color:transparent;color:#ccc}
+        .username-container { display: flex; align-items: center; white-space: nowrap; position: relative; }
+        .expiry-icon-placeholder { display: inline-block; width: 1.8em; text-align: center; flex-shrink: 0; position: relative; }
+        .expiry-hourglass { font-size: 1.1em; cursor: help; }
+        .password-container{display:flex;flex-direction:column;gap:5px}
+        .password-row{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+        .confirm-row{overflow:hidden;transition:max-height .3s ease,opacity .3s ease,margin-top .3s ease;max-height:0;opacity:0;margin-top:0;}
+        .confirm-row.show{max-height:50px;opacity:1;margin-top:5px;}
+        .confirm-input.mismatch{background-color:#fff3cd!important;border-color:#ffc107!important;color:#333!important}
+        .confirm-input.match{background-color:#d4edda!important;border-color:#28a745!important;color:#333!important}
+        .input-field.policy-ok{background-color:#d4edda!important;border-color:#28a745!important;color:#333!important}
+        .input-field.policy-notok{background-color:#fff3cd!important;border-color:#ffc107!important;color:#333!important}
+        .default-password-container{display:flex;align-items:center;gap:8px;margin-left:10px;flex-wrap:wrap}
+        .default-password-container .default-valid{background-color:#d4edda!important;border-color:#28a745!important;color:#333!important}
+        .default-password-container .default-invalid{background-color:#fff3cd!important;border-color:#ffc107!important;color:#333!important}
+        .disabled-row{filter:grayscale(100%);opacity:.6;cursor:not-allowed;background-color:#e0e0e0!important;transition:filter .3s, opacity .3s;}
+        .disabled-row input,.disabled-row button,.disabled-row .lock-cell>div{pointer-events:none!important}
+        .disabled-row .lock-cell{cursor:not-allowed!important}
+        body.dark-mode .disabled-row{background-color:#444!important}
+        .blink-twice{animation:blinker .4s linear 2}
+        #users-table th:nth-child(1),#users-table td:nth-child(1){min-width: var(--username-col-width, 15ch);}
+        #users-table th:nth-child(2),#users-table td:nth-child(2){width: fit-content; min-width: auto;}
+        #users-table th:nth-child(3),#users-table td:nth-child(3){width: fit-content; min-width: auto;}
+        #users-table th:nth-child(4),#users-table td:nth-child(4){min-width:15ch}
+        #users-table th:nth-child(5),#users-table td:nth-child(5){min-width:12ch;text-align:center}
+        #users-table th:nth-child(6),#users-table td:nth-child(6){min-width:30ch}
+        #users-table th:nth-child(5) { text-align: left; }
+        #search-container { margin-bottom:15px; display: flex; align-items: center; gap: 8px; }
+        #search-input { width:300px; max-width:100%; }
+        .highlight { background-color: yellow; font-weight: bold; }
+        .display-editable { width: 50ch; max-width: 50ch; flex-shrink: 0; padding: 4px 5px; border: 1px solid #ccc; border-radius: 4px; font-size: .85em; background-color: #fff; color: var(--light-text); min-height: 1.2em; white-space: nowrap; outline: none; }
+        body.dark-mode .display-editable { background-color: var(--dark-bg); color: var(--dark-text); border-color: var(--dark-border); }
+        .display-wrapper { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+        .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background-color:var(--light-panel-bg);color:var(--light-text);border:1px solid var(--light-border);padding:10px 20px;border-radius:5px;box-shadow:0 0 10px rgba(0,0,0,.5);z-index:9999;transition:transform .4s ease-out, opacity .4s ease-out;opacity:0;visibility:hidden}
+        body.dark-mode .toast{background-color:var(--dark-panel-bg);color:var(--dark-text);border:1px solid #555}
+        .toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);}
+        .animated-row { animation: fadeInUp 0.5s ease both; }
+        @media (max-width: 768px) { body { padding: 10px; } h1 { font-size: 1.4em; } #bastion-connection > div:first-of-type { flex-direction: column; } .input-field, .confirm-input, .default-password-container input { width: 100% !important; max-width: 100% !important; } #search-input { width: 100% !important; } table { font-size: 0.8em; } }
+        .disabled-row td:not(:first-child) { filter: blur(1.5px); }
+        .disabled-row .display-editable { pointer-events: none; }
+        .last-conn-cell { text-align: center; }
+        .jalali-date { display: block; direction: rtl; }
+        tbody tr:hover td { background-color: #e8f0fe !important; }
+        body.dark-mode tbody tr:hover td { background-color: #3a3a3a !important; }
+        .table-scroll-wrapper { overflow: auto; max-height: calc(100vh - 250px); }
+        #users-table thead th { position: sticky; top: 0; z-index: 20; background-color: var(--primary-color); }
+    </style>
+</head>
+<body>
+    <div id="loading-overlay"></div>
+    <div id="theme-toggle-container">
+        <span id="theme-icon" onclick="document.getElementById('theme-mode-toggle').click();">🌙</span>
+        <label id="theme-toggle-button"><input type="checkbox" id="theme-mode-toggle"><span class="slider"></span></label>
+    </div>
+    <h1>WALLIX Bastion Password Tool</h1>
+    <div id="bastion-connection">
+        <h3>🔗 Connect to WALLIX Bastion API</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:15px;">
+            <div style="flex:1;min-width:250px;"><label>Login Page Address (URL or IP):</label><input type="url" id="bastion-url" class="search-box-input" placeholder="https://pam.com" value=""></div>
+            <div style="flex:1;min-width:200px;"><label>Username:</label><input type="text" id="username" class="search-box-input" placeholder="Username"></div>
+            <div style="flex:1;min-width:200px;"><label>Password:</label><input type="password" id="password" class="search-box-input" placeholder="Password"></div>
+        </div>
+        <div style="margin-top:15px;text-align:right;"><button id="fetch-btn">Login</button></div>
+    </div>
+    <div id="output" style="display:none;">
+        <div id="policy-box" style="display:none;"></div>
+        <div id="search-container">
+            <input type="text" id="search-input" placeholder="Search username or display name..." class="search-box-input">
+            <button id="clear-search-btn" class="btn-icon" title="Clear search and refresh data">🔄</button>
+        </div>
+        <div class="table-scroll-wrapper">
+            <table id="users-table">
+                <thead><tr><th>Username</th><th>Display Name</th><th>Password</th><th>Lock Status</th><th>Force To Change?</th><th>Last Connection</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <div style="text-align:center;font-size:14px;margin-top:20px;padding-bottom:10px;">by <a href="https://github.com/sMohammad14" target="_blank" style="color:var(--primary-color);text-decoration:none;font-weight:bold;">sMohammad14</a></div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const themeToggle = document.getElementById('theme-mode-toggle');
+            function handleThemeChange() {
+                document.body.classList.toggle('dark-mode', themeToggle.checked);
+                localStorage.setItem('theme', themeToggle.checked ? 'dark' : 'light');
+            }
+            themeToggle.addEventListener('change', handleThemeChange);
+            themeToggle.checked = false;
+            localStorage.setItem('theme', 'light');
+            handleThemeChange();
+
+            async function loggedFetch(url, options = {}) {
+                const proxyBody = {
+                    host: urlInput.value.trim().replace(/\/$/, ''),
+                    admin_user: usernameInput.value,
+                    admin_pass: passwordInput.value,
+                    method: options.method || 'GET',
+                    endpoint: url.replace(/^https?:\/\/[^\/]+/, ''),
+                    payload: options.body ? JSON.parse(options.body) : null
+                };
+                const response = await fetch('/proxy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(proxyBody)
+                });
+                return response;
+            }
+
+            const fetchBtn = document.getElementById('fetch-btn');
+            const urlInput = document.getElementById('bastion-url');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search-btn');
+            const tbody = document.querySelector('#users-table tbody');
+            const usersTable = document.getElementById('users-table');
+            const policyBox = document.getElementById('policy-box');
+            const toast = document.getElementById('toast');
+            const loadingOverlay = document.getElementById('loading-overlay');
+
+            let usersData = [];
+            let passwordPolicy = null;
+            let defaultInput, defaultCopyBtn, defaultEyeBtn, defaultRegenBtn;
+            let isValidDefault = false;
+            let isFetching = false;
+            let globalDefaultPassword = '';
+            let globalActiveUndo = null;
+            let globalActiveInput = null;
+            let loginSuccess = false;
+            let policyFetched = false;
+            let maxUsernameLength = 15;
+
+            const persianDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+            function toPersianNum(num) { return String(num).split('').map(d => persianDigits[d] || d).join(''); }
+            const persianDayNames = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+
+            function isJalaliLeap(year) { return (year % 4) === 3; }
+            function daysInJalaliYear(year) { return isJalaliLeap(year) ? 366 : 365; }
+            function getJalaliMonthLengths(year) { return [31,31,31,31,31,31,30,30,30,30,30, isJalaliLeap(year) ? 30 : 29]; }
+
+            function gregorianToJalali(dateStr) {
+                const d = new Date(dateStr);
+                if (isNaN(d.getTime())) return null;
+                const base = Date.UTC(2026, 2, 21);
+                const target = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+                let diffDays = Math.floor((target - base) / (1000 * 60 * 60 * 24));
+                let year = 1405;
+                while (diffDays < 0) { year--; diffDays += daysInJalaliYear(year); }
+                while (diffDays >= daysInJalaliYear(year)) { diffDays -= daysInJalaliYear(year); year++; }
+                const monthNames = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+                const monthLengths = getJalaliMonthLengths(year);
+                let month = 0;
+                while (diffDays >= monthLengths[month]) { diffDays -= monthLengths[month]; month++; }
+                const day = diffDays + 1;
+                return { day, month, year, monthName: monthNames[month], dayOfWeekIndex: d.getDay() };
+            }
+
+            function formatJalaliDateTime(dateStr) {
+                const d = new Date(dateStr);
+                if (isNaN(d.getTime())) return null;
+                const jalali = gregorianToJalali(dateStr);
+                if (!jalali) return null;
+                const hours = toPersianNum(String(d.getHours()).padStart(2,'0'));
+                const minutes = toPersianNum(String(d.getMinutes()).padStart(2,'0'));
+                const dayName = persianDayNames[jalali.dayOfWeekIndex];
+                const day = toPersianNum(jalali.day);
+                const year = toPersianNum(jalali.year);
+                return `${dayName} ${day} ${jalali.monthName} ${year} ساعت ${hours}:${minutes}`;
+            }
+
+            function formatGregorianShort(dateStr) {
+                const d = new Date(dateStr);
+                if (isNaN(d.getTime())) return '';
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2,'0');
+                const day = String(d.getDate()).padStart(2,'0');
+                const hours = String(d.getHours()).padStart(2,'0');
+                const minutes = String(d.getMinutes()).padStart(2,'0');
+                return `${year}-${month}-${day} ${hours}:${minutes}`;
+            }
+
+            function minutesUntil(dateStr) {
+                const now = new Date();
+                const exp = new Date(dateStr);
+                if (isNaN(exp.getTime())) return -Infinity;
+                return (exp - now) / (1000 * 60);
+            }
+
+            function sl() { loadingStartTime = Date.now(); loadingOverlay.classList.add('visible'); }
+            function hl() { const elapsed = Date.now() - loadingStartTime; const minSpinner = 1000; const delay = Math.max(0, minSpinner - elapsed); setTimeout(() => { loadingOverlay.classList.remove('visible'); }, delay); }
+            function showToast(msg, duration = 2000) { toast.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), duration); }
+            function scheduleRefresh() { setTimeout(() => { location.reload(); }, 15 * 60 * 1000); }
+
+            function validatePasswordAgainstPolicy(pwd) {
+                if (!passwordPolicy) return true;
+                if (pwd.length < passwordPolicy.password_min_length) return false;
+                let lower = (pwd.match(/[a-z]/g) || []).length;
+                if (lower < passwordPolicy.password_min_lower_chars) return false;
+                let upper = (pwd.match(/[A-Z]/g) || []).length;
+                if (upper < passwordPolicy.password_min_upper_chars) return false;
+                let digit = (pwd.match(/[0-9]/g) || []).length;
+                if (digit < passwordPolicy.password_min_digit_chars) return false;
+                let special = (pwd.match(/[^a-zA-Z0-9]/g) || []).length;
+                if (special < passwordPolicy.password_min_special_chars) return false;
+                return true;
+            }
+
+            function generatePassword() {
+                if (!passwordPolicy) return 'Fallback123!';
+                const chars = 'abcdefghijklmnopqrstuvwxyz';
+                const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                const digits = '0123456789';
+                const special = '!@#$%^&*()_+{}[];:';
+                const allChars = chars + upper + digits + special;
+                let pwd = '';
+                for (let i = 0; i < passwordPolicy.password_min_lower_chars; i++) pwd += chars[Math.floor(Math.random() * chars.length)];
+                for (let i = 0; i < passwordPolicy.password_min_upper_chars; i++) pwd += upper[Math.floor(Math.random() * upper.length)];
+                for (let i = 0; i < passwordPolicy.password_min_digit_chars; i++) pwd += digits[Math.floor(Math.random() * digits.length)];
+                for (let i = 0; i < passwordPolicy.password_min_special_chars; i++) pwd += special[Math.floor(Math.random() * special.length)];
+                while (pwd.length < passwordPolicy.password_min_length) { pwd += allChars[Math.floor(Math.random() * allChars.length)]; }
+                return pwd.split('').sort(() => Math.random() - 0.5).join('');
+            }
+
+            function generateDefaultPassword() { return generatePassword(); }
+            function updateAllCopyDefaultButtons() {
+                const btns = document.querySelectorAll('.copy-default-btn');
+                btns.forEach(btn => { if (btn.hasAttribute('data-force-disabled')) return; btn.disabled = !isValidDefault; });
+            }
+            function validateDefaultPasswordExact(pwd) { return validatePasswordAgainstPolicy(pwd); }
+
+            function setupDefaultPasswordControls() {
+                if (!passwordPolicy) return;
+                if (document.getElementById('default-password')) return;
+                const container = document.createElement('div');
+                container.className = 'default-password-container';
+                container.innerHTML = '<span class="policy-label">Default Password:</span><input type="password" id="default-password" class="input-field" value="" placeholder="empty"><button id="default-eye" class="btn-icon" title="Show/Hide">👁️</button><button id="default-copy" class="btn-icon" title="Copy to clipboard">📋</button><button id="default-regen" class="btn-icon" title="Regenerate">🎲</button>';
+                policyBox.appendChild(container);
+                defaultInput = document.getElementById('default-password');
+                defaultEyeBtn = document.getElementById('default-eye');
+                defaultCopyBtn = document.getElementById('default-copy');
+                defaultRegenBtn = document.getElementById('default-regen');
+                defaultInput.value = globalDefaultPassword;
+                function updateDefaultValidity() {
+                    const val = defaultInput.value;
+                    if (val === '') { defaultInput.classList.remove('default-valid','default-invalid'); isValidDefault = false; }
+                    else {
+                        const valid = validateDefaultPasswordExact(val);
+                        if (valid) { defaultInput.classList.add('default-valid'); defaultInput.classList.remove('default-invalid'); isValidDefault = true; }
+                        else { defaultInput.classList.add('default-invalid'); defaultInput.classList.remove('default-valid'); isValidDefault = false; }
+                    }
+                    defaultCopyBtn.disabled = !isValidDefault;
+                    updateAllCopyDefaultButtons();
+                }
+                updateDefaultValidity();
+                defaultEyeBtn.addEventListener('click', () => { if (defaultInput.type === 'password') { defaultInput.type = 'text'; defaultEyeBtn.textContent = '❌'; } else { defaultInput.type = 'password'; defaultEyeBtn.textContent = '👁️'; } });
+                defaultCopyBtn.addEventListener('click', () => { navigator.clipboard.writeText(defaultInput.value).then(() => showToast('Default password copied')); });
+                defaultRegenBtn.addEventListener('click', () => { defaultInput.value = generateDefaultPassword(); globalDefaultPassword = defaultInput.value; updateDefaultValidity(); });
+                defaultInput.addEventListener('input', () => { globalDefaultPassword = defaultInput.value; updateDefaultValidity(); });
+            }
+
+            async function fetchPolicy() {
+                if (policyFetched) return;
+                const url = urlInput.value.trim().replace(/\/$/, '');
+                const apiUser = usernameInput.value;
+                const apiPass = passwordInput.value;
+                if (!url || !apiUser || !apiPass) return;
+                try {
+                    const response = await loggedFetch(url + '/api/localpasswordpolicies/default', {
+                        method: 'GET',
+                        headers: { 'Authorization': 'Basic ' + btoa(apiUser + ':' + apiPass), 'Accept': 'application/json' }
+                    });
+                    if (!response.ok) return;
+                    const policy = await response.json();
+                    passwordPolicy = policy;
+                    let html = `<div class="policy-item"><span class="policy-label">Min Length:</span><span class="policy-value">${policy.password_min_length}</span></div>
+                        <div class="policy-item"><span class="policy-label">Min Lower:</span><span class="policy-value">${policy.password_min_lower_chars}</span></div>
+                        <div class="policy-item"><span class="policy-label">Min Upper:</span><span class="policy-value">${policy.password_min_upper_chars}</span></div>
+                        <div class="policy-item"><span class="policy-label">Min Digit:</span><span class="policy-value">${policy.password_min_digit_chars}</span></div>
+                        <div class="policy-item"><span class="policy-label">Min Special:</span><span class="policy-value">${policy.password_min_special_chars}</span></div>`;
+                    policyBox.innerHTML = html;
+                    policyBox.style.display = 'flex';
+                    setupDefaultPasswordControls();
+                    policyFetched = true;
+                } catch (e) { policyBox.style.display = 'none'; }
+            }
+
+            function highlightMatch(text, query) {
+                if (!query) return text;
+                const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(`(${escaped})`, 'gi');
+                return text.replace(regex, '<span class="highlight">$1</span>');
+            }
+
+            function sortUsers(users, query) {
+                if (!query) return users;
+                const q = query.toLowerCase();
+                const usernameResults = { startShort: [], startLong: [], containShort: [], containLong: [] };
+                const displayResults = { startShort: [], startLong: [], containShort: [], containLong: [] };
+                const seen = new Set();
+                users.forEach(user => {
+                    if (seen.has(user.user_name)) return;
+                    const name = (user.user_name || '').toLowerCase();
+                    const display = (user.display_name || '').toLowerCase();
+                    const nameMatch = name.includes(q);
+                    const displayMatch = display.includes(q);
+                    if (nameMatch) {
+                        const starts = name.startsWith(q);
+                        if (starts) { if (name.length <= 5) usernameResults.startShort.push(user); else usernameResults.startLong.push(user); }
+                        else { if (name.length <= 5) usernameResults.containShort.push(user); else usernameResults.containLong.push(user); }
+                        seen.add(user.user_name);
+                        return;
+                    }
+                    if (displayMatch) {
+                        const starts = display.startsWith(q);
+                        if (starts) { if (display.length <= 5) displayResults.startShort.push(user); else displayResults.startLong.push(user); }
+                        else { if (display.length <= 5) displayResults.containShort.push(user); else displayResults.containLong.push(user); }
+                    }
+                });
+                const sortByLen = (a, b) => (a.user_name || '').length - (b.user_name || '').length;
+                const sortByDisplayLen = (a, b) => (a.display_name || '').length - (b.display_name || '').length;
+                usernameResults.startShort.sort(sortByLen); usernameResults.startLong.sort(sortByLen); usernameResults.containShort.sort(sortByLen); usernameResults.containLong.sort(sortByLen);
+                displayResults.startShort.sort(sortByDisplayLen); displayResults.startLong.sort(sortByDisplayLen); displayResults.containShort.sort(sortByDisplayLen); displayResults.containLong.sort(sortByDisplayLen);
+                return [...usernameResults.startShort, ...usernameResults.startLong, ...usernameResults.containShort, ...usernameResults.containLong, ...displayResults.startShort, ...displayResults.startLong, ...displayResults.containShort, ...displayResults.containLong];
+            }
+
+            function filterUsers(users, query) {
+                if (!query) return users;
+                const q = query.toLowerCase();
+                return users.filter(u => { const name = (u.user_name || '').toLowerCase(); const display = (u.display_name || '').toLowerCase(); return name.includes(q) || display.includes(q); });
+            }
+
+            function updateUsernameColumnWidth() {
+                if (!usersData || usersData.length === 0) { maxUsernameLength = 15; }
+                else { maxUsernameLength = Math.max(15, ...usersData.map(u => (u.user_name || '').length)); }
+                usersTable.style.setProperty('--username-col-width', maxUsernameLength + 'ch');
+            }
+
+            function renderTable(users, bastionUrl, apiUser, apiPass, withAnimation = false) {
+                tbody.innerHTML = '';
+                const query = searchInput.value.trim();
+                let filtered = filterUsers(users, query);
+                let sorted = sortUsers(filtered, query);
+                const noResults = filtered.length === 0;
+                if (noResults) { sorted = users; searchInput.style.backgroundColor = '#ffcccc'; searchInput.style.borderColor = 'red'; }
+                else { searchInput.style.backgroundColor = ''; searchInput.style.borderColor = ''; }
+                if (!sorted.length) { tbody.innerHTML = '<tr><td colspan="6" class="info">No users found.</td></tr>'; return; }
+                sorted.forEach((u, index) => { const row = createRow(u, bastionUrl, apiUser, apiPass, withAnimation); tbody.appendChild(row); });
+                updateAllCopyDefaultButtons();
+            }
+
+            async function fetchUsers(keepOldWhileLoading = true, silent = false) {
+                if (isFetching) return;
+                isFetching = true;
+                if (!silent) sl();
+                globalActiveUndo = null;
+                globalActiveInput = null;
+                const url = urlInput.value.trim().replace(/\/$/, '');
+                const apiUser = usernameInput.value;
+                const apiPass = passwordInput.value;
+                if (!url || !apiUser || !apiPass) { alert('Please fill all fields'); isFetching = false; if (!silent) hl(); return; }
+                const oldTableHTML = tbody.innerHTML;
+                if (!keepOldWhileLoading && !silent) { tbody.innerHTML = '<tr><td colspan="6" class="info">Fetching all users (limit=-1)...</td></tr>'; }
+                try {
+                    const response = await loggedFetch(url + '/api/users?limit=-1', { method: 'GET', headers: { 'Authorization': 'Basic ' + btoa(apiUser + ':' + apiPass), 'Accept': 'application/json' } });
+                    if (!response.ok) { const errText = await response.text(); throw new Error(errText || 'HTTP ' + response.status); }
+                    const users = await response.json();
+                    if (!Array.isArray(users)) throw new Error('Response is not an array');
+                    if (!loginSuccess) { loginSuccess = true; document.getElementById('bastion-connection').classList.add('hidden-panel'); document.getElementById('output').style.display = 'block'; document.getElementById('output').style.animation = 'fadeInUp 0.5s ease-out'; scheduleRefresh(); await fetchPolicy(); }
+                    usersData = users;
+                    updateUsernameColumnWidth();
+                    renderTable(users, url, apiUser, apiPass, false);
+                } catch (error) { alert("Error: \n" + error.message); if (!silent) { if (keepOldWhileLoading) { tbody.innerHTML = oldTableHTML || `<tr><td colspan="6" class="error">Error: ${error.message}</td></tr>`; } else { tbody.innerHTML = `<tr><td colspan="6" class="error">Error: ${error.message}</td></tr>`; } } }
+                finally { isFetching = false; if (!silent) hl(); }
+            }
+
+            searchInput.addEventListener('input', function () { if (usersData.length > 0) { renderTable(usersData, urlInput.value.trim().replace(/\/$/, ''), usernameInput.value, passwordInput.value, true); } });
+            clearSearchBtn.addEventListener('click', function () { searchInput.value = ''; fetchUsers(true, true); });
+            fetchBtn.addEventListener('click', () => fetchUsers(false, false));
+
+            function createRow(u, bastionUrl, apiUser, apiPass, withAnimation) {
+                const row = document.createElement('tr');
+                if (withAnimation) row.classList.add('animated-row');
+                const originalUsername = u.user_name || '';
+                const originalDisplayName = u.display_name || '';
+                const query = searchInput.value.trim();
+                row.dataset.username = originalUsername;
+                const disabledFlag = u.is_disabled === true;
+
+                if (disabledFlag) { row.classList.add('disabled-row'); row.title = 'Account is Disabled!'; }
+
+                const usernameCell = document.createElement('td');
+                const mainContainer = document.createElement('div');
+                mainContainer.className = 'username-container';
+
+                const iconPlaceholder = document.createElement('span');
+                iconPlaceholder.className = 'expiry-icon-placeholder';
+
+                let remainingMinutes = null;
+                let isExpired = false;
+                let expireDateStr = u.expiration_date || null;
+                if (expireDateStr) {
+                    remainingMinutes = minutesUntil(expireDateStr);
+                    isExpired = remainingMinutes <= 0;
+                }
+
+                const MAX_MINUTES = 4320;
+                if (expireDateStr && !isExpired && remainingMinutes > 0 && remainingMinutes <= MAX_MINUTES) {
+                    let opacityValue = Math.max(0, Math.min(1, remainingMinutes / MAX_MINUTES));
+                    const hourglass = document.createElement('span');
+                    hourglass.className = 'expiry-hourglass';
+                    hourglass.textContent = '⌛';
+                    hourglass.style.opacity = opacityValue;
+                    hourglass.style.cursor = 'help';
+                    const gregShort = formatGregorianShort(expireDateStr);
+                    const persianFull = formatJalaliDateTime(expireDateStr);
+                    hourglass.title = `${gregShort}\n${persianFull}`;
+                    iconPlaceholder.appendChild(hourglass);
+                } else {
+                    iconPlaceholder.innerHTML = '';
+                }
+
+                const usernameSpan = document.createElement('span');
+                usernameSpan.innerHTML = highlightMatch(originalUsername, query);
+                usernameSpan.className = 'readonly-text';
+                usernameSpan.title = 'Read-only';
+                mainContainer.appendChild(iconPlaceholder);
+                mainContainer.appendChild(usernameSpan);
+                usernameCell.appendChild(mainContainer);
+                row.appendChild(usernameCell);
+
+                const displayCell = document.createElement('td');
+                const displayWrapper = document.createElement('div');
+                displayWrapper.className = 'display-wrapper';
+                const displayDiv = document.createElement('div');
+                displayDiv.contentEditable = disabledFlag ? 'false' : 'true';
+                displayDiv.className = 'display-editable';
+                displayDiv.innerHTML = highlightMatch(originalDisplayName, query);
+                displayDiv.dataset.original = originalDisplayName;
+                const redoDisplayBtn = document.createElement('button');
+                redoDisplayBtn.textContent = '🔄';
+                redoDisplayBtn.className = 'btn-icon';
+                redoDisplayBtn.title = 'Revert display name';
+                redoDisplayBtn.disabled = true;
+                const saveDisplayBtn = document.createElement('button');
+                saveDisplayBtn.textContent = '✔️';
+                saveDisplayBtn.className = 'btn-icon';
+                saveDisplayBtn.title = 'Save display name';
+                saveDisplayBtn.disabled = true;
+                displayWrapper.appendChild(displayDiv);
+                displayWrapper.appendChild(redoDisplayBtn);
+                displayWrapper.appendChild(saveDisplayBtn);
+                displayCell.appendChild(displayWrapper);
+                row.appendChild(displayCell);
+
+                function updateDisplayButtons() {
+                    if (disabledFlag) return;
+                    const current = displayDiv.textContent.trim();
+                    const orig = displayDiv.dataset.original;
+                    const isChanged = current !== orig;
+                    if (isChanged) { if (globalActiveUndo && globalActiveInput !== displayDiv) { globalActiveUndo(); } globalActiveInput = displayDiv; globalActiveUndo = () => { displayDiv.textContent = displayDiv.dataset.original; updateDisplayButtons(); }; }
+                    else if (globalActiveInput === displayDiv) { globalActiveInput = null; globalActiveUndo = null; }
+                    redoDisplayBtn.disabled = !isChanged;
+                    saveDisplayBtn.disabled = !isChanged;
+                }
+
+                displayDiv.addEventListener('focus', function() { if (displayDiv.innerHTML !== displayDiv.textContent) { displayDiv.textContent = displayDiv.textContent; } });
+                displayDiv.addEventListener('input', updateDisplayButtons);
+                redoDisplayBtn.onclick = () => { if (disabledFlag) return; displayDiv.textContent = displayDiv.dataset.original; updateDisplayButtons(); };
+                saveDisplayBtn.onclick = async () => {
+                    if (disabledFlag) return;
+                    const newDisplay = displayDiv.textContent.trim();
+                    if (!confirm(`Change display name for ${originalUsername} to "${newDisplay}"?`)) return;
+                    sl();
+                    try {
+                        const response = await loggedFetch(bastionUrl + '/api/users/' + encodeURIComponent(originalUsername), { method: 'PUT', headers: { 'Authorization': 'Basic ' + btoa(apiUser + ':' + apiPass), 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ display_name: newDisplay }) });
+                        if (!response.ok) { const err = await response.text(); alert('Error updating display name: ' + err); return; }
+                        await fetchUsers(true, false);
+                    } catch (err) { alert('Request failed: ' + err.message); }
+                    finally { hl(); }
+                };
+
+                const passwordCell = document.createElement('td');
+                const container = document.createElement('div');
+                container.className = 'password-container';
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'password-row';
+                const pwdInput = document.createElement('input');
+                pwdInput.type = 'password'; pwdInput.placeholder = 'New password'; pwdInput.className = 'input-field'; pwdInput.value = '';
+                const generateBtn = document.createElement('button'); generateBtn.textContent = '🎲'; generateBtn.className = 'btn-icon'; generateBtn.title = 'Generate strong password and copy';
+                const redoPwdBtn = document.createElement('button'); redoPwdBtn.textContent = '🔄'; redoPwdBtn.className = 'btn-icon'; redoPwdBtn.title = 'Clear password'; redoPwdBtn.disabled = true;
+                const savePwdBtn = document.createElement('button'); savePwdBtn.textContent = '✔️'; savePwdBtn.className = 'btn-icon'; savePwdBtn.title = 'Set new password'; savePwdBtn.disabled = true;
+                const copyDefaultBtn = document.createElement('button'); copyDefaultBtn.textContent = '📋'; copyDefaultBtn.className = 'btn-icon copy-default-btn'; copyDefaultBtn.title = 'Copy default password'; copyDefaultBtn.disabled = !isValidDefault;
+                rowDiv.appendChild(pwdInput); rowDiv.appendChild(generateBtn); rowDiv.appendChild(copyDefaultBtn); rowDiv.appendChild(redoPwdBtn); rowDiv.appendChild(savePwdBtn);
+                const confirmRow = document.createElement('div'); confirmRow.className = 'confirm-row';
+                const confirmInput = document.createElement('input'); confirmInput.type = 'password'; confirmInput.placeholder = 'Confirm password'; confirmInput.className = 'confirm-input';
+                confirmRow.appendChild(confirmInput);
+                container.appendChild(rowDiv); container.appendChild(confirmRow);
+                passwordCell.appendChild(container);
+                row.appendChild(passwordCell);
+
+                if (disabledFlag) {
+                    pwdInput.disabled = true; pwdInput.title = 'Account is disabled';
+                    generateBtn.disabled = true; generateBtn.title = 'Account is disabled';
+                    copyDefaultBtn.disabled = true; copyDefaultBtn.title = 'Account is disabled'; copyDefaultBtn.setAttribute('data-force-disabled','true');
+                    redoPwdBtn.disabled = true; redoPwdBtn.title = 'Account is disabled';
+                    savePwdBtn.disabled = true; savePwdBtn.title = 'Account is disabled';
+                    confirmInput.disabled = true; confirmInput.title = 'Account is disabled';
+                }
+
+                const origForce = u.force_change_pwd ? 'Yes' : 'No';
+                const forceCell = document.createElement('td');
+                forceCell.textContent = origForce;
+                forceCell.style.cursor = 'not-allowed'; forceCell.title = 'Read-only'; forceCell.style.textAlign = 'center';
+                forceCell.style.transition = 'background-color 0.3s, color 0.3s';
+
+                function updatePwdButtons() {
+                    // برای حساب‌های غیرفعال هیچ کاری نمی‌کنیم
+                    if (disabledFlag) return;
+                    const hasText = pwdInput.value.trim() !== '';
+                    const pwdValid = validatePasswordAgainstPolicy(pwdInput.value);
+                    const match = (confirmInput.value === pwdInput.value) && hasText;
+                    const canSave = pwdValid && match;
+                    if (hasText) { if (globalActiveUndo && globalActiveInput !== pwdInput) { globalActiveUndo(); } globalActiveInput = pwdInput; globalActiveUndo = () => { pwdInput.value = ''; confirmInput.value = ''; updatePwdButtons(); }; }
+                    else if (globalActiveInput === pwdInput) { globalActiveInput = null; globalActiveUndo = null; }
+                    redoPwdBtn.disabled = !hasText;
+                    savePwdBtn.disabled = !canSave;
+                    if (canSave) { forceCell.innerHTML = '<span style="display:inline-block;color:#008000;font-weight:bold;animation:fP 2s ease-in-out">Yes</span>'; forceCell.style.color = '#008000'; forceCell.style.fontWeight = 'bold'; forceCell.classList.remove('blink-twice'); void forceCell.offsetWidth; forceCell.classList.add('blink-twice'); }
+                    else { forceCell.textContent = origForce; forceCell.style.color = ''; forceCell.style.fontWeight = 'normal'; forceCell.classList.remove('blink-twice'); }
+                    if (hasText) { confirmRow.classList.add('show'); } else { confirmRow.classList.remove('show'); confirmInput.value = ''; }
+                    if (passwordPolicy) { if (pwdInput.value === '') { pwdInput.classList.remove('policy-ok','policy-notok'); } else if (pwdValid) { pwdInput.classList.add('policy-ok'); pwdInput.classList.remove('policy-notok'); } else { pwdInput.classList.add('policy-notok'); pwdInput.classList.remove('policy-ok'); } }
+                    else { pwdInput.classList.remove('policy-ok','policy-notok'); }
+                    updateConfirmMatch();
+                }
+
+                function updateConfirmMatch() {
+                    if (disabledFlag) return;
+                    const match = (confirmInput.value === pwdInput.value) && pwdInput.value.trim() !== '';
+                    const pwdValid = validatePasswordAgainstPolicy(pwdInput.value);
+                    if (confirmInput.value === '') { confirmInput.classList.remove('match','mismatch'); }
+                    else if (match && pwdValid) { confirmInput.classList.add('match'); confirmInput.classList.remove('mismatch'); }
+                    else { confirmInput.classList.add('mismatch'); confirmInput.classList.remove('match'); }
+                }
+
+                pwdInput.addEventListener('input', updatePwdButtons);
+                confirmInput.addEventListener('input', updatePwdButtons);
+                redoPwdBtn.onclick = () => { if (disabledFlag) return; pwdInput.value = ''; confirmInput.value = ''; updatePwdButtons(); };
+                generateBtn.onclick = () => {
+                    if (disabledFlag) return;
+                    if (!passwordPolicy) { alert('Password policy not loaded yet'); return; }
+                    const newPwd = generatePassword(); pwdInput.value = newPwd; confirmInput.value = newPwd; updatePwdButtons();
+                    navigator.clipboard.writeText(newPwd).then(() => showToast('Password copied to clipboard')).catch(() => alert('Copy failed'));
+                };
+                copyDefaultBtn.onclick = () => { if (disabledFlag) return; if (!defaultInput) return; const val = defaultInput.value; pwdInput.value = val; confirmInput.value = val; updatePwdButtons(); };
+                savePwdBtn.onclick = async () => {
+                    if (disabledFlag) return;
+                    const newPwd = pwdInput.value.trim(); if (!newPwd) return; if (confirmInput.value !== newPwd) return;
+                    if (passwordPolicy && !validatePasswordAgainstPolicy(newPwd)) return;
+                    if (!confirm(`Set new password for user ${originalUsername}?`)) return;
+                    sl();
+                    try {
+                        const response = await loggedFetch(bastionUrl + '/api/users/' + encodeURIComponent(originalUsername), { method: 'PUT', headers: { 'Authorization': 'Basic ' + btoa(apiUser + ':' + apiPass), 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ password: newPwd, force_change_pwd: true }) });
+                        if (!response.ok) { const err = await response.text(); alert('Error updating password: ' + err); return; }
+                        await fetchUsers(true, false);
+                    } catch (err) { alert('Request failed: ' + err.message); }
+                    finally { hl(); }
+                };
+
+                const lockCell = document.createElement('td'); lockCell.className = 'lock-cell';
+                const isLocked = u.is_locked === true;
+                const statusDiv = document.createElement('div');
+                if (isLocked) {
+                    statusDiv.className = 'deactive';
+                    statusDiv.innerHTML = '<span class="status">LOCKED</span> <span class="action">Click to unlock</span>';
+                    statusDiv.onclick = async (e) => {
+                        if (disabledFlag) return; e.stopPropagation(); if (!confirm(`Unlock user ${originalUsername}?`)) return;
+                        sl();
+                        try {
+                            const response = await fetch('/local-unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ host: bastionUrl, admin_user: apiUser, admin_pass: apiPass, target_user: originalUsername }) });
+                            if (!response.ok) { const err = await response.text(); alert('Error unlocking user: ' + err); return; }
+                            await fetchUsers(true, false);
+                        } catch (err) { alert('Unlock failed: ' + err.message); } finally { hl(); }
+                    };
+                } else {
+                    statusDiv.className = 'active';
+                    statusDiv.innerHTML = '<span class="status">ACTIVE</span>';
+                    statusDiv.onclick = null;
+                    if (expireDateStr && isExpired) { statusDiv.classList.add('expired'); }
+                }
+                lockCell.appendChild(statusDiv);
+                row.appendChild(lockCell);
+                row.appendChild(forceCell);
+
+                const lastCell = document.createElement('td');
+                lastCell.className = 'last-conn-cell';
+                const lastConnRaw = u.last_connection || '';
+                if (lastConnRaw) {
+                    const gregShort = formatGregorianShort(lastConnRaw);
+                    const jalaliFormattedTime = formatJalaliDateTime(lastConnRaw);
+                    lastCell.innerHTML = `<div>${gregShort}</div><div class="jalali-date">${jalaliFormattedTime || ''}</div>`;
+                } else { lastCell.textContent = ''; }
+                lastCell.style.cursor = 'not-allowed'; lastCell.title = 'Read-only';
+                row.appendChild(lastCell);
+                return row;
+            }
+        });
+    </script>
+</body>
+</html>
